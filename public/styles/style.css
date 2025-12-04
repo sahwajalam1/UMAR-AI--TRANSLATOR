@@ -1,0 +1,707 @@
+</style>
+</head>
+<body data-theme="light">
+    <!-- Particle Canvas -->
+    <canvas id="particles" class="particles"></canvas>
+    
+    <!-- Sidebar Toggle -->
+    <button id="sidebarToggle" class="btn-primary sidebar-toggle"><i class="fas fa-bars"></i></button>
+    
+    <!-- Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header" style="color: var(--highlight-blue); font-size: 1.8rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+            <i class="fas fa-crown" style="color: var(--accent);"></i> Ultra Options
+        </div>
+        <div class="sidebar-item" onclick="cycleTheme()">
+            <i class="fas fa-palette"></i>
+            <span>Cycle Theme</span>
+        </div>
+        <div class="sidebar-item" onclick="clearHistoryFull()">
+            <i class="fas fa-trash-alt"></i>
+            <span>Clear ALL History</span>
+        </div>
+        <div class="sidebar-item" onclick="toggleRealTime()" data-active="true">
+            <i class="fas fa-bolt"></i>
+            <span>Real-Time Mode</span>
+        </div>
+        <div class="sidebar-item" onclick="toggleHistory()" data-active="true">
+            <i class="fas fa-history"></i>
+            <span>Show History</span>
+        </div>
+        <div class="sidebar-item" onclick="toggleAutoSave()" data-active="false">
+            <i class="fas fa-save"></i>
+            <span>Auto-Save Translations</span>
+        </div>
+        <div class="sidebar-item" onclick="exportHistory()">
+            <i class="fas fa-file-export"></i>
+            <span>Export History (.json)</span>
+        </div>
+        <div class="sidebar-item" onclick="importHistory()">
+            <i class="fas fa-file-import"></i>
+            <span>Import History</span>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+        <header class="app-header">
+            <h1><i class="fas fa-magic"></i> Umar Translator - Ultra Luxe v2.0</h1>
+            <p>Opulent multilingual mastery with real-time voice, OCR, and seamless luxury.</p>
+        </header>
+        
+        <!-- Loading Overlay -->
+        <div id="loading" class="loading-hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2000; backdrop-filter: blur(5px);">
+            <div class="spinner" style="border: 4px solid var(--border); border-top: 4px solid var(--accent); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite;"></div>
+            <p style="margin-top: 16px; font-size: 1.1rem; color: var(--highlight-blue); font-weight: 500;">Crafting Your Translation Masterpiece...</p>
+        </div>
+        
+        <!-- Translator Card -->
+        <div class="card" id="translatorCard">
+            <h2><i class="fas fa-exchange-alt"></i> Opulent Translation Suite</h2>
+            
+            <div class="tabs">
+                <button class="tab-btn active" data-mode="text"><i class="fas fa-keyboard"></i> Text</button>
+                <button class="tab-btn" data-mode="voice"><i class="fas fa-microphone"></i> Voice</button>
+                <button class="tab-btn" data-mode="image"><i class="fas fa-image"></i> Image OCR</button>
+            </div>
+            
+            <form id="translateForm" onsubmit="handleFormSubmit(event)">
+                <div id="textInput" class="input-section active">
+                    <textarea id="inputText" placeholder="Compose your message here (e.g., 'Assalamualaikum Duniya!')..." rows="4"></textarea>
+                </div>
+                <div id="voiceInput" class="input-section">
+                    <div id="voiceControls" style="text-align: center;">
+                        <p id="recordingStatus" style="margin-bottom: 10px; color: var(--text-secondary);">Awaiting Your Voice...</p>
+                        <div class="waveform" id="waveform" style="margin-bottom: 20px;">
+                            <!-- Wave bars JS se add honge -->
+                        </div>
+                        <div style="display: flex; justify-content: center; gap: 15px;">
+                            <button type="button" id="startRecord" class="btn-primary" style="flex: none;"><i class="fas fa-microphone-alt"></i> Record</button>
+                            <button type="button" id="stopRecord" disabled class="btn-secondary" style="flex: none;"><i class="fas fa-stop"></i> Stop</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="imageInput" class="input-section">
+                    <input type="file" id="imageUpload" accept="image/*" style="width: 100%; padding: 20px; border: 2px dashed var(--border); border-radius: 8px; text-align: center; background: #fcfcfc; cursor: pointer;">
+                    <p style="text-align: center; color: var(--text-secondary); margin-top: 10px;">Upload an image for text extraction and translation (Simulated).</p>
+                </div>
+                
+                <div class="form-bottom">
+                    <select id="targetLang"></select>
+                    <button type="submit" id="translateBtn" class="btn-primary" style="flex: 2;"><i class="fas fa-play"></i> Enchant & Translate</button>
+                </div>
+            </form>
+            
+            <div id="unifiedResult" class="result-hidden">
+                <div class="result-item">
+                    <i class="fas fa-eye" style="color: var(--highlight-blue);"></i> <strong>Detected:</strong> <span id="detectedLang">N/A</span> <span id="confidence" style="margin-left: 10px; font-size: 0.9rem; color: var(--accent);">(Confidence: N/A)</span>
+                </div>
+                <div class="result-item">
+                    <i class="fas fa-font" style="color: var(--highlight-blue);"></i> <strong>Original:</strong> <span id="origText">N/A</span>
+                    <button class="copy-btn btn-secondary" onclick="copyToClipboard('origText')"><i class="fas fa-copy"></i></button>
+                </div>
+                <div class="result-item translated">
+                    <i class="fas fa-language" style="color: var(--accent-dark);"></i> <strong>Translated:</strong> <span id="transText">N/A</span>
+                    <button class="copy-btn btn-primary" onclick="copyToClipboard('transText')"><i class="fas fa-copy"></i></button>
+                </div>
+                <div class="result-item">
+                    <i class="fas fa-info-circle" style="color: var(--warning);"></i> <strong>Pronunciation:</strong> <span id="pronunciation" style="font-style: italic;">N/A</span>
+                </div>
+                <div style="display: flex; gap: 12px; margin-top: 16px;">
+                    <button type="button" id="playTTS" class="btn-success" style="display: none; flex: 1;"><i class="fas fa-volume-up"></i> Speak</button>
+                    <button type="button" id="addToHistory" class="btn-secondary" style="display: none; flex: 1; border-color: var(--accent); color: var(--accent);"><i class="fas fa-save"></i> Archive</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Real-Time Section -->
+        <div class="card" id="realtimeSection" style="display: block;">
+            <h2><i class="fas fa-bolt"></i> Live Enchantment</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 16px;">Witness magic unfold in real-time as you compose.</p>
+            <div id="realtimeArea">
+                <input type="text" id="realtimeInput" placeholder="Invoke your words here (Max 200 chars)..." maxlength="200" style="min-height: 52px;">
+                <div id="realtimeOutput" style="background: var(--bg-primary); padding: 16px; border-radius: 8px; min-height: 60px; font-style: italic; color: var(--highlight-blue); border-left: 4px solid var(--highlight-blue); margin-top: 16px; font-weight: 500; transition: all 0.2s ease;">Awaiting your incantation...</div>
+                <button class="copy-btn btn-secondary" id="copyRealtime" onclick="copyToClipboard('realtimeOutput')" style="margin-top: 12px; width: auto; padding: 8px 16px;"><i class="fas fa-copy"></i> Duplicate</button>
+            </div>
+        </div>
+        
+        <!-- History Section with Search -->
+        <div class="card" id="historySection" style="display: block;">
+            <h2><i class="fas fa-history"></i> Enchanted Archives</h2>
+            <input type="text" id="historySearch" placeholder="Search your translations..." oninput="searchHistory()">
+            <ul id="historyList"></ul>
+            <button id="clearHistory" class="btn-secondary" style="width: 100%; margin-top: 16px;"><i class="fas fa-trash"></i> Purge Archives</button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" style="position: fixed; top: 16px; right: 16px; z-index: 1002;"></div>
+    <!-- Hidden File Input for Import -->
+    <input type="file" id="importFile" accept=".json" style="display: none;">
+
+    <script>
+        // === ULTRA LUXE JS v2.0 (FIXED) ===
+        // Ismein real voice recognition/synthesis aur sidebar layout fix kiya gaya hai.
+        
+        // Language Data (Truncated for brevity)
+        const LANGUAGES = [
+            { code: 'en', name: 'English', phonetic: 'IN-glish' },
+            { code: 'hi', name: 'Hindi', phonetic: 'HIN-dee' },
+            { code: 'es', name: 'Spanish', phonetic: 'ES-pa-nyol' },
+            { code: 'fr', name: 'French', phonetic: 'French' },
+            { code: 'ja', name: 'Japanese', phonetic: 'Nihon-go' },
+            { code: 'ar', name: 'Arabic', phonetic: 'Ara-bic' },
+            { code: 'de', name: 'German', phonetic: 'DEU-tsch' },
+            { code: 'af', name: 'Afrikaans', phonetic: '' }, { code: 'sq', name: 'Albanian', phonetic: '' }, { code: 'am', name: 'Amharic', phonetic: '' }, { code: 'hy', name: 'Armenian', phonetic: '' }, { code: 'az', name: 'Azerbaijani', phonetic: '' }, { code: 'eu', name: 'Basque', phonetic: '' }, { code: 'be', name: 'Belarusian', phonetic: '' }, { code: 'bn', name: 'Bengali', phonetic: '' }, { code: 'bs', name: 'Bosnian', phonetic: '' }, { code: 'bg', name: 'Bulgarian', phonetic: '' }, { code: 'ca', name: 'Catalan', phonetic: '' }, { code: 'ceb', name: 'Cebuano', phonetic: '' }, { code: 'ny', name: 'Chichewa', phonetic: '' }, { code: 'zh-CN', name: 'Chinese (Simplified)', phonetic: '' }, { code: 'zh-TW', name: 'Chinese (Traditional)', phonetic: '' }, { code: 'co', name: 'Corsican', phonetic: '' }, { code: 'hr', name: 'Croatian', phonetic: '' }, { code: 'cs', name: 'Czech', phonetic: '' }, { code: 'da', name: 'Danish', phonetic: '' }, { code: 'nl', name: 'Dutch', phonetic: '' }, { code: 'eo', name: 'Esperanto', phonetic: '' }, { code: 'et', name: 'Estonian', phonetic: '' }, { code: 'tl', name: 'Filipino', phonetic: '' }, { code: 'fi', name: 'Finnish', phonetic: '' }, { code: 'fy', name: 'Frisian', phonetic: '' }, { code: 'gl', name: 'Galician', phonetic: '' }, { code: 'ka', name: 'Georgian', phonetic: '' }, { code: 'el', name: 'Greek', phonetic: '' }, { code: 'gu', name: 'Gujarati', phonetic: '' }, { code: 'ht', name: 'Haitian Creole', phonetic: '' }, { code: 'ha', name: 'Hausa', phonetic: '' }, { code: 'haw', name: 'Hawaiian', phonetic: '' }, { code: 'iw', name: 'Hebrew', phonetic: '' }, { code: 'hmn', name: 'Hmong', phonetic: '' }, { code: 'hu', name: 'Hungarian', phonetic: '' }, { code: 'is', name: 'Icelandic', phonetic: '' }, { code: 'ig', name: 'Igbo', phonetic: '' }, { code: 'id', name: 'Indonesian', phonetic: '' }, { code: 'ga', name: 'Irish', phonetic: '' }, { code: 'it', name: 'Italian', phonetic: '' }, { code: 'jw', name: 'Javanese', phonetic: '' }, { code: 'kn', name: 'Kannada', phonetic: '' }, { code: 'kk', name: 'Kazakh', phonetic: '' }, { code: 'km', name: 'Khmer', phonetic: '' }, { code: 'ko', name: 'Korean', phonetic: '' }, { code: 'ku', name: 'Kurdish (Kurmanji)', phonetic: '' }, { code: 'ky', name: 'Kyrgyz', phonetic: '' }, { code: 'lo', name: 'Lao', phonetic: '' }, { code: 'la', name: 'Latin', phonetic: '' }, { code: 'lv', name: 'Latvian', phonetic: '' }, { code: 'lt', name: 'Lithuanian', phonetic: '' }, { code: 'lb', name: 'Luxembourgish', phonetic: '' }, { code: 'mk', name: 'Macedonian', phonetic: '' }, { code: 'mg', name: 'Malagasy', phonetic: '' }, { code: 'ms', name: 'Malay', phonetic: '' }, { code: 'ml', name: 'Malayalam', phonetic: '' }, { code: 'mt', name: 'Maltese', phonetic: '' }, { code: 'mi', name: 'Maori', phonetic: '' }, { code: 'mr', name: 'Marathi', phonetic: '' }, { code: 'mn', name: 'Mongolian', phonetic: '' }, { code: 'my', name: 'Myanmar (Burmese)', phonetic: '' }, { code: 'ne', name: 'Nepali', phonetic: '' }, { code: 'no', name: 'Norwegian', phonetic: '' }, { code: 'ps', name: 'Pashto', phonetic: '' }, { code: 'fa', name: 'Persian', phonetic: '' }, { code: 'pl', name: 'Polish', phonetic: '' }, { code: 'pt', name: 'Portuguese', phonetic: '' }, { code: 'pa', name: 'Punjabi', phonetic: '' }, { code: 'ro', name: 'Romanian', phonetic: '' }, { code: 'ru', name: 'Russian', phonetic: '' }, { code: 'sm', name: 'Samoan', phonetic: '' }, { code: 'gd', name: 'Scots Gaelic', phonetic: '' }, { code: 'sr', name: 'Serbian', phonetic: '' }, { code: 'st', name: 'Sesotho', phonetic: '' }, { code: 'sn', name: 'Shona', phonetic: '' }, { code: 'sd', name: 'Sindhi', phonetic: '' }, { code: 'si', name: 'Sinhala', phonetic: '' }, { code: 'sk', name: 'Slovak', phonetic: '' }, { code: 'sl', name: 'Slovenian', phonetic: '' }, { code: 'so', name: 'Somali', phonetic: '' }, { code: 'su', name: 'Sundanese', phonetic: '' }, { code: 'sw', name: 'Swahili', phonetic: '' }, { code: 'sv', name: 'Swedish', phonetic: '' }, { code: 'tg', name: 'Tajik', phonetic: '' }, { code: 'ta', name: 'Tamil', phonetic: '' }, { code: 'te', name: 'Telugu', phonetic: '' }, { code: 'th', name: 'Thai', phonetic: '' }, { code: 'tr', name: 'Turkish', phonetic: '' }, { code: 'uk', name: 'Ukrainian', phonetic: '' }, { code: 'ur', name: 'Urdu', phonetic: '' }, { code: 'uz', name: 'Uzbek', phonetic: '' }, { code: 'vi', name: 'Vietnamese', phonetic: '' }, { code: 'cy', name: 'Welsh', phonetic: '' }, { code: 'xh', name: 'Xhosa', phonetic: '' }, { code: 'yi', name: 'Yiddish', phonetic: '' }, { code: 'yo', name: 'Yoruba', phonetic: '' }, { code: 'zu', name: 'Zulu', phonetic: '' }
+        ];
+
+        // Global variables
+        let currentMode = 'text';
+        let history = JSON.parse(localStorage.getItem('umarTranslatorHistory')) || [];
+        let recognition, synthesis;
+        let autoSaveEnabled = localStorage.getItem('umarAutoSave') === 'true';
+        let currentTheme = localStorage.getItem('umarTheme') || 'light';
+
+        // --- CORE FUNCTIONS ---
+
+        // Particle System
+        function initParticles() {
+            const canvas = document.getElementById('particles');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            let particles = [];
+            
+            function createParticles() {
+                particles = [];
+                let particleCount = Math.min(50, (canvas.width * canvas.height) / 10000); // Max 50 particles
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        vx: (Math.random() - 0.5) * 0.3,
+                        vy: Math.random() * -0.5 - 0.2,
+                        opacity: Math.random() * 0.5 + 0.2,
+                        radius: Math.random() * 1.5 + 0.5
+                    });
+                }
+            }
+
+            function animate() {
+                if (!ctx) return; // Agar canvas na mile toh
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const particleColor = getComputedStyle(document.documentElement).getPropertyValue('--particle-color');
+                ctx.fillStyle = particleColor;
+                
+                particles.forEach(p => {
+                    ctx.globalAlpha = p.opacity;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    p.y += p.vy;
+                    p.x += p.vx;
+                    
+                    if (p.y < -10) p.y = canvas.height + 10;
+                    if (p.x < -10) p.x = canvas.width + 10;
+                    if (p.x > canvas.width + 10) p.x = -10;
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            
+            createParticles();
+            animate();
+            window.addEventListener('resize', () => { 
+                canvas.width = window.innerWidth; 
+                canvas.height = window.innerHeight;
+                createParticles();
+            });
+        }
+
+        // Sidebar & Layout (FIXED)
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        
+        function toggleSidebar() {
+            const isOpen = sidebar.classList.toggle('open');
+            sidebarOverlay.classList.toggle('open'); // Mobile ke liye
+            sidebarToggle.innerHTML = isOpen ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+        
+            // Sirf desktop par content push karein
+            if (window.innerWidth > 1024) {
+                mainContent.classList.toggle('sidebar-open', isOpen);
+            }
+        }
+        sidebarToggle.addEventListener('click', toggleSidebar);
+        sidebarOverlay.addEventListener('click', toggleSidebar); // Overlay par click karne se band hoga
+
+        // Theme Cycling
+        function cycleTheme() {
+            const themes = ['light', 'dark', 'gold'];
+            const currentIndex = themes.indexOf(currentTheme);
+            const nextTheme = themes[(currentIndex + 1) % themes.length];
+            document.body.dataset.theme = nextTheme;
+            currentTheme = nextTheme;
+            localStorage.setItem('umarTheme', nextTheme);
+            showToast(`${nextTheme.charAt(0).toUpperCase() + nextTheme.slice(1)} Theme Engaged`, 'success');
+        }
+
+        // Tab Switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.input-section').forEach(sec => sec.classList.remove('active'));
+                currentMode = this.dataset.mode;
+                document.getElementById(`${currentMode}Input`).classList.add('active');
+            });
+        });
+
+        // Real Speech Recognition (FIXED)
+        function initSpeech() {
+            try {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                const SpeechSynthesis = window.speechSynthesis;
+
+                if (SpeechRecognition) {
+                    recognition = new SpeechRecognition();
+                    recognition.continuous = false;
+                    recognition.interimResults = false;
+                    
+                    recognition.onresult = (event) => {
+                        const transcript = event.results[0][0].transcript;
+                        document.getElementById('inputText').value = transcript;
+                        document.getElementById('recordingStatus').textContent = `Transcribed: "${transcript}"`;
+                        simulateTranslation(transcript); // Turant translate karein
+                    };
+                    recognition.onerror = (event) => {
+                        showToast(`Voice recognition error: ${event.error}`, 'error');
+                        resetVoiceUI();
+                    };
+                    recognition.onend = () => {
+                        resetVoiceUI();
+                    };
+                } else {
+                    showToast('Voice recognition not supported in this browser.', 'warning');
+                    document.querySelector('.tab-btn[data-mode="voice"]').disabled = true;
+                }
+
+                if (SpeechSynthesis) {
+                    synthesis = SpeechSynthesis;
+                } else {
+                    showToast('Text-to-Speech not supported in this browser.', 'warning');
+                }
+            } catch (e) {
+                showToast('Failed to initialize speech APIs. Please check browser permissions.', 'error');
+                document.querySelector('.tab-btn[data-mode="voice"]').disabled = true;
+            }
+        }
+        
+        function resetVoiceUI() {
+            document.getElementById('startRecord').disabled = false;
+            document.getElementById('stopRecord').disabled = true;
+            document.getElementById('waveform').classList.remove('recording');
+            if (document.getElementById('recordingStatus').textContent.startsWith('Listening')) {
+                document.getElementById('recordingStatus').textContent = 'Awaiting Your Voice...';
+            }
+        }
+
+        // Voice Controls
+        document.getElementById('startRecord').onclick = () => {
+            if (recognition) {
+                try {
+                    document.getElementById('recordingStatus').textContent = 'Listening... Speak now!';
+                    document.getElementById('startRecord').disabled = true;
+                    document.getElementById('stopRecord').disabled = false;
+                    document.getElementById('waveform').classList.add('recording');
+                    recognition.lang = document.getElementById('targetLang').value.split('-')[0] || 'en-US'; // Bhasha set karein
+                    recognition.start();
+                } catch (e) {
+                    showToast('Speech recognition already started.', 'warning');
+                    resetVoiceUI(); // Agar error ho toh UI reset karein
+                }
+            } else {
+                 showToast('Voice recognition is not supported on this browser.', 'error');
+            }
+        };
+        document.getElementById('stopRecord').onclick = () => {
+            if (recognition) {
+                recognition.stop();
+                document.getElementById('recordingStatus').textContent = 'Processing...';
+                resetVoiceUI();
+            }
+        };
+
+        // TTS Button (FIXED)
+        document.getElementById('playTTS').onclick = () => {
+            const textToSpeak = document.getElementById('transText').textContent;
+            if (synthesis && textToSpeak && textToSpeak !== 'N/A') {
+                const utterance = new SpeechSynthesisUtterance(textToSpeak);
+                // Bhasha set karna (future work)
+                // utterance.lang = document.getElementById('targetLang').value;
+                synthesis.speak(utterance);
+            } else {
+                showToast('Nothing to speak, or TTS not supported.', 'warning');
+            }
+        };
+
+        // Main Translation Logic
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            let inputText = "";
+
+            if (currentMode === 'text') {
+                inputText = document.getElementById('inputText').value.trim();
+                if (!inputText) {
+                    showToast('Please enter text to translate.', 'warning');
+                    return;
+                }
+                simulateTranslation(inputText);
+            } else if (currentMode === 'image') {
+                const file = document.getElementById('imageUpload').files[0];
+                if (!file) {
+                    showToast('Please upload an image for OCR.', 'warning');
+                    return;
+                }
+                simulateOCR(file); // Image ka simulation
+            } else if (currentMode === 'voice') {
+                showToast('Please use the "Record" button for voice translation.', 'warning');
+            }
+        }
+
+        // Image OCR (Simulated)
+        function simulateOCR(file) {
+            document.getElementById('loading').classList.remove('loading-hidden');
+            showToast(`Simulating OCR (Text Scan) for ${file.name}...`, 'success');
+            setTimeout(() => {
+                const mockOcrText = `(Yeh ek MOCK text hai - Asli OCR server par hota hai) "${file.name}" se text extract hua.`;
+                document.getElementById('inputText').value = mockOcrText; // Text ko input box mein daalein
+                simulateTranslation(mockOcrText); // Aur translate karein
+            }, 2500);
+        }
+
+        // Main Translation Simulation
+        function simulateTranslation(inputText) {
+            document.getElementById('loading').classList.remove('loading-hidden');
+            document.getElementById('unifiedResult').classList.add('result-hidden');
+
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('loading-hidden');
+
+                const targetLangCode = document.getElementById('targetLang').value;
+                const langData = LANGUAGES.find(l => l.code === targetLangCode);
+                const targetLangName = langData ? langData.name : 'Selected Language';
+                
+                // Mock Backend Results
+                const detectedLang = "English (Mock)";
+                const confidence = "98% (Mock)";
+                const phonetic = langData ? (langData.phonetic || 'N/A (Mock)') : 'N/A (Mock)';
+                const translatedText = `(Ultra Luxe Translation to ${targetLangName}): "${inputText}" has been elegantly translated.`;
+
+                // Populate Results
+                document.getElementById('detectedLang').textContent = detectedLang;
+                document.getElementById('confidence').textContent = `(Confidence: ${confidence})`;
+                document.getElementById('origText').textContent = inputText;
+                document.getElementById('transText').textContent = translatedText;
+                document.getElementById('pronunciation').textContent = phonetic;
+                
+                // Show Results
+                const resultDiv = document.getElementById('unifiedResult');
+                resultDiv.classList.remove('result-hidden');
+                resultDiv.querySelectorAll('.result-item').forEach((item, index) => {
+                    item.classList.remove('show');
+                    setTimeout(() => item.classList.add('show'), index * 100);
+                });
+
+                document.getElementById('playTTS').style.display = 'block';
+                
+                if (autoSaveEnabled) {
+                    addToHistory(inputText, translatedText, detectedLang, targetLangName);
+                    document.getElementById('addToHistory').style.display = 'none';
+                } else {
+                    document.getElementById('addToHistory').style.display = 'block';
+                    document.getElementById('addToHistory').onclick = () => addToHistory(inputText, translatedText, detectedLang, targetLangName);
+                }
+
+                showToast('Translation successful!', 'success');
+            }, 1500); // Thoda tez
+        }
+
+        // Real-Time Translation (Mock)
+        document.getElementById('realtimeInput').addEventListener('input', function() {
+            const input = this.value;
+            const outputEl = document.getElementById('realtimeOutput');
+            const targetLangCode = document.getElementById('targetLang').value;
+            const targetLangName = LANGUAGES.find(l => l.code === targetLangCode)?.name || 'Target';
+            
+            if (input.length > 0) {
+                outputEl.textContent = `(Live to ${targetLangName}): ${input.split('').reverse().join('')} (Mock)`;
+            } else {
+                outputEl.textContent = 'Awaiting your incantation...';
+            }
+        });
+
+        // History Management
+        function loadHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            
+            if (history.length === 0) {
+                list.innerHTML = `<li class="history-item" style="justify-content: center; font-style: italic; color: var(--text-secondary); cursor: default;">Archives are empty.</li>`;
+                document.getElementById('clearHistory').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('clearHistory').style.display = 'block';
+
+            history.slice().reverse().forEach((item) => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                li.innerHTML = `
+                    <div>
+                        <span style="font-weight: 700; color: var(--highlight-blue);">[${item.targetLang}]</span> 
+                        <span class="translation-preview">${item.translated}</span>
+                    </div>
+                    <button data-id="${item.id}" onclick="removeFromHistory(event)" class="btn-secondary" style="padding: 6px 10px; font-size: 13px;"><i class="fas fa-times"></i></button>
+                `;
+                li.setAttribute('data-full-history', JSON.stringify(item));
+                li.onclick = restoreFromHistory;
+                list.appendChild(li);
+            });
+        }
+
+        function restoreFromHistory(event) {
+            if (event.target.closest('button')) return;
+            const itemData = JSON.parse(this.dataset.fullHistory);
+            
+            document.getElementById('inputText').value = itemData.original;
+            document.getElementById('detectedLang').textContent = itemData.sourceLang;
+            document.getElementById('origText').textContent = itemData.original;
+            document.getElementById('transText').textContent = itemData.translated;
+            document.getElementById('targetLang').value = LANGUAGES.find(l => l.name === itemData.targetLang)?.code || '';
+            document.getElementById('pronunciation').textContent = itemData.phonetic || 'N/A';
+            document.getElementById('confidence').textContent = `(Restored from History)`;
+
+            const resultDiv = document.getElementById('unifiedResult');
+            resultDiv.classList.remove('result-hidden');
+            resultDiv.querySelectorAll('.result-item').forEach(item => item.classList.add('show'));
+
+            document.getElementById('playTTS').style.display = 'block';
+            document.getElementById('addToHistory').style.display = 'none';
+            showToast(`Restored translation from archives.`, 'success');
+        }
+
+        function addToHistory(original, translated, sourceLang, targetLang) {
+            const newItem = {
+                id: Date.now(),
+                original,
+                translated,
+                sourceLang,
+                targetLang,
+                phonetic: document.getElementById('pronunciation').textContent,
+                timestamp: new Date().toLocaleString()
+            };
+            history = history.filter(item => item.original !== original || item.translated !== translated); // Duplicate hatayein
+            history.push(newItem);
+            localStorage.setItem('umarTranslatorHistory', JSON.stringify(history));
+            loadHistory();
+            showToast('Translation archived!', 'success');
+            document.getElementById('addToHistory').style.display = 'none';
+        }
+
+        function removeFromHistory(event) {
+            event.stopPropagation(); // Parent (restore) function ko call hone se rokein
+            const idToRemove = parseInt(event.currentTarget.dataset.id);
+            history = history.filter(item => item.id !== idToRemove);
+            localStorage.setItem('umarTranslatorHistory', JSON.stringify(history));
+            loadHistory();
+            showToast('Item removed from archives.', 'warning');
+        }
+
+        function clearHistoryFull() {
+            if (confirm('Are you sure you want to purge ALL translation archives? This cannot be undone.')) {
+                history = [];
+                localStorage.removeItem('umarTranslatorHistory');
+                loadHistory();
+                showToast('Archives have been purged.', 'error');
+            }
+        }
+        
+        function searchHistory() {
+            const searchTerm = document.getElementById('historySearch').value.toLowerCase();
+            document.querySelectorAll('#historyList .history-item').forEach(item => {
+                const fullText = item.dataset.fullHistory ? item.dataset.fullHistory.toLowerCase() : '';
+                if (fullText.includes(searchTerm)) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        }
+
+        // Sidebar Toggles
+        function toggleRealTime() {
+            const section = document.getElementById('realtimeSection');
+            const item = document.querySelector('.sidebar-item[onclick="toggleRealTime()"]');
+            const isActive = section.style.display === 'block';
+            section.style.display = isActive ? 'none' : 'block';
+            item.dataset.active = isActive ? 'false' : 'true';
+        }
+        function toggleHistory() {
+            const section = document.getElementById('historySection');
+            const item = document.querySelector('.sidebar-item[onclick="toggleHistory()"]');
+            const isActive = section.style.display === 'block';
+            section.style.display = isActive ? 'none' : 'block';
+            item.dataset.active = isActive ? 'false' : 'true';
+        }
+        function toggleAutoSave() {
+            autoSaveEnabled = !autoSaveEnabled;
+            localStorage.setItem('umarAutoSave', autoSaveEnabled);
+            document.querySelector('.sidebar-item[onclick="toggleAutoSave()"]').dataset.active = autoSaveEnabled;
+            showToast(`Auto-Archive ${autoSaveEnabled ? 'Enabled' : 'Disabled'}`, 'success');
+        }
+
+        // Import / Export
+        function exportHistory() {
+            if (history.length === 0) {
+                showToast('No history to export.', 'warning'); return;
+            }
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(history, null, 2));
+            const dl = document.createElement('a');
+            dl.setAttribute("href", dataStr);
+            dl.setAttribute("download", "umar_translator_history.json");
+            dl.click();
+            dl.remove();
+            showToast('History exported successfully!', 'success');
+        }
+
+        function importHistory() {
+            document.getElementById('importFile').click();
+        }
+        document.getElementById('importFile').onchange = (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const importedHistory = JSON.parse(e.target.result);
+                    if (Array.isArray(importedHistory) && importedHistory.length > 0 && importedHistory[0].id) {
+                        history = [...history, ...importedHistory];
+                        localStorage.setItem('umarTranslatorHistory', JSON.stringify(history));
+                        loadHistory();
+                        showToast(`Successfully imported ${importedHistory.length} items.`, 'success');
+                    } else {
+                        showToast('Invalid history file format.', 'error');
+                    }
+                } catch (err) {
+                    showToast('Failed to read or parse file.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = null;
+        };
+
+        // Utilities
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.style.cssText = `
+                background: var(--${type}, var(--highlight-blue));
+                color: white; padding: 12px 20px; margin-bottom: 10px; border-radius: 8px;
+                box-shadow: var(--shadow);
+                opacity: 0; transform: translateX(100px);
+                transition: all 0.3s ease;
+            `;
+            if (type === 'warning' || type === 'error') toast.style.color = 'white';
+            if (type === 'warning') toast.style.background = 'var(--warning)';
+            if (type === 'error') toast.style.background = 'var(--error)';
+            if (type === 'success') toast.style.background = 'var(--success)';
+            
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '1'; toast.style.transform = 'translateX(0)'; }, 10);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function copyToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            let text = (element.id === 'realtimeOutput') ? element.textContent : document.getElementById(elementId).textContent;
+            
+            if (!text || text === 'N/A' || text === 'Awaiting your incantation...') {
+                showToast('Nothing to copy!', 'warning'); return;
+            }
+            navigator.clipboard.writeText(text).then(() => {
+                 showToast('Text copied to clipboard!', 'success');
+            }).catch(err => {
+                 showToast('Failed to copy. Please copy manually.', 'error');
+            });
+        }
+
+        // Button Ripple Effect
+        function createRipple(event) {
+            const button = event.currentTarget;
+            const circle = document.createElement("span");
+            const diameter = Math.max(button.clientWidth, button.clientHeight);
+            const radius = diameter / 2;
+            circle.style.width = circle.style.height = `${diameter}px`;
+            circle.style.left = `${event.clientX - (button.getBoundingClientRect().left + radius)}px`;
+            circle.style.top = `${event.clientY - (button.getBoundingClientRect().top + radius)}px`;
+            circle.classList.add("ripple");
+            const ripple = button.getElementsByClassName("ripple")[0];
+            if (ripple) ripple.remove();
+            button.appendChild(circle);
+        }
+        document.querySelectorAll("button").forEach(btn => btn.addEventListener("click", createRipple));
+        
+        // Populate Languages
+        function populateLanguageDropdown() {
+            const dropdown = document.getElementById('targetLang');
+            dropdown.innerHTML = '';
+            LANGUAGES.sort((a, b) => a.name.localeCompare(b.name)).forEach(lang => {
+                const option = document.createElement('option');
+                option.value = lang.code;
+                option.textContent = lang.name;
+                if (lang.code === 'hi') option.selected = true;
+                dropdown.appendChild(option);
+            });
+        }
+        
+        // Create Waveform Bars
+        function initWaveform() {
+            const container = document.getElementById('waveform');
+            for(let i=0; i<30; i++) { // Zyada bars
+                const bar = document.createElement('div');
+                bar.className = 'wave-bar';
+                bar.style.animationDelay = `${Math.random()}s`;
+                container.appendChild(bar);
+            }
+        }
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.body.dataset.theme = currentTheme;
+            document.querySelector('.sidebar-item[onclick="toggleAutoSave()"]').dataset.active = autoSaveEnabled;
+            
+            initParticles();
+            initSpeech(); // Speech API ko setup karega
+            initWaveform();
+            populateLanguageDropdown();
+            loadHistory();
+            
+            // Sidebar ab default roop se band hai.
+        });
+    </script>
+</body>
+</html>
+
